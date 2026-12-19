@@ -194,16 +194,6 @@
   .status { flex-basis: 100%; color: var(--muted); font-size: 0.85rem; margin: 0; }
   .status:empty { display: none; }
   .status.error { color: #c0392b; }
-  .fs-note {
-    flex-basis: 100%;
-    margin: 0;
-    padding: 10px 12px;
-    font-size: 0.85rem;
-    color: var(--text);
-    background: var(--cuisine-bg);
-    border-radius: 8px;
-  }
-  .fs-note code { font-size: 0.8rem; word-break: break-all; }
 </style>
 </head>
 <body>
@@ -241,7 +231,6 @@
     <button type="button" class="secondary" id="loadBtn">Load</button>
     <input type="file" id="loadFile" accept=".json,application/json" hidden>
     <p class="status" id="status" role="status"></p>
-    <p class="fs-note" id="fsNote" hidden></p>
   </section>
 </main>
 
@@ -720,27 +709,6 @@
     updateFileUI();
   }
 
-  // Without the File System Access API, Save can only download a new copy each
-  // time, so explain why and what to do about it.
-  function showFsNote() {
-    if (supportsFS) return;
-    const note = document.getElementById("fsNote");
-    const ua = navigator.userAgent;
-    let how;
-    if (navigator.brave) {
-      how = "Brave turns this feature off by default. To turn it on, open <code>brave://flags/#file-system-access-api</code>, set it to Enabled and restart Brave.";
-    } else if (/Firefox\//.test(ua)) {
-      how = "Firefox doesn't support it. Open ChowCall in Chrome or Edge instead.";
-    } else if (/Safari\//.test(ua) && !/Chrome\/|Chromium\/|Edg\//.test(ua)) {
-      how = "Safari doesn't support it. Open ChowCall in Chrome or Edge instead.";
-    } else {
-      how = "Open ChowCall in Chrome or Edge instead.";
-    }
-    note.innerHTML = "<strong>This browser can't save over the same file.</strong> Each Save downloads a new copy, " +
-      "and nothing loads automatically next time. " + how;
-    note.hidden = false;
-  }
-
   function updateFileUI() {
     const name = fileHandle ? fileHandle.name : fileName;
     if (name) fileLabel.textContent = "File: " + name + (dirty ? " \u2022 unsaved changes" : "");
@@ -985,7 +953,6 @@
   async function init() {
     render();
     updateFileUI();
-    showFsNote();
     if (supportsFS) {
       let remembered = null;
       try { remembered = (await recallHandle()) || null; } catch (e) {}
