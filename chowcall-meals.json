@@ -1,25 +1,39 @@
 {
   "app": "ChowCall",
   "version": 1,
-  "savedAt": "2026-12-19T21:08:50.050Z",
+  "savedAt": "2026-12-19T21:54:10.345Z",
   "meals": [
     {
       "name": "Baked Spaghetti and Meatballs",
       "cuisine": "Italian",
-      "effort": "large",
       "diet": [],
+      "effort": "large",
       "links": []
     },
     {
       "name": "Beef & Broccoli Stir Fry",
       "cuisine": "Chinese",
-      "effort": "medium",
       "diet": [],
+      "effort": "medium",
+      "links": []
+    },
+    {
+      "name": "Beef Burgers",
+      "cuisine": "American",
+      "diet": [],
+      "effort": "quick",
       "links": []
     },
     {
       "name": "Beef Stew & Dumplings",
       "cuisine": "American",
+      "diet": [],
+      "effort": "medium",
+      "links": []
+    },
+    {
+      "name": "Beef stroganoff",
+      "cuisine": "Eastern European",
       "effort": "medium",
       "diet": [],
       "links": []
@@ -59,26 +73,33 @@
     {
       "name": "Fish Burger",
       "cuisine": "American",
-      "effort": "quick",
       "diet": [
         "Pescatarian"
       ],
+      "effort": "quick",
       "links": []
     },
     {
       "name": "General Tso Chicken",
       "cuisine": "Chinese",
-      "effort": "medium",
       "diet": [],
+      "effort": "medium",
       "links": [
         "https://docs.google.com/document/d/1iKDR15UiV-Jxpazl_hv94mwNUiaw_K_z2iFJexfTDf4/edit?usp=sharing"
       ]
     },
     {
+      "name": "Hungarian Goulash",
+      "cuisine": "Eastern European",
+      "effort": "",
+      "diet": [],
+      "links": []
+    },
+    {
       "name": "Indian Curry (Palak, Lentil, Butter Chicken)",
       "cuisine": "Indian",
-      "effort": "medium",
       "diet": [],
+      "effort": "medium",
       "links": []
     },
     {
@@ -107,15 +128,15 @@
     {
       "name": "Roast Beef and Mash",
       "cuisine": "American",
-      "effort": "large",
       "diet": [],
+      "effort": "large",
       "links": []
     },
     {
       "name": "Roti",
       "cuisine": "Indian",
-      "effort": "medium",
       "diet": [],
+      "effort": "medium",
       "links": []
     },
     {
@@ -128,8 +149,8 @@
     {
       "name": "Spaghetti and Meat Sauce",
       "cuisine": "Italian",
-      "effort": "quick",
       "diet": [],
+      "effort": "quick",
       "links": []
     },
     {
@@ -158,8 +179,8 @@
     {
       "name": "Turkey Meatballs and Rice",
       "cuisine": "American",
-      "effort": "medium",
       "diet": [],
+      "effort": "medium",
       "links": []
     }
   ]
