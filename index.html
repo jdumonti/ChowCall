@@ -704,6 +704,7 @@
   const supportsFS = "showSaveFilePicker" in window && "showOpenFilePicker" in window && "indexedDB" in window;
 
   let fileHandle = null;
+  let pendingHandle = null; // remembered file still waiting for permission
   let fileName = getCookie();
 
   function showStatus(msg, isError) {
@@ -832,6 +833,7 @@
         if (!fileHandle || pickNew) {
           const h = await window.showSaveFilePicker({ suggestedName: fileName || DEFAULT_NAME, types: PICKER_TYPES });
           fileHandle = h;
+          pendingHandle = null;
           await rememberHandle(h);
         } else if (!(await hasPermission(fileHandle, true))) {
           showStatus("ChowCall needs permission to write to " + fileHandle.name + ".", true);
@@ -865,6 +867,7 @@
       const [h] = await window.showOpenFilePicker({ types: PICKER_TYPES });
       const loaded = parseMeals(await (await h.getFile()).text());
       fileHandle = h;
+      pendingHandle = null;
       await rememberHandle(h);
       applyLoaded(loaded, h.name);
     } catch (e) {
@@ -888,19 +891,35 @@
   // Open the remembered file. Called automatically when permission is
   // already granted, or from the Reopen button (browsers require a click
   // before they'll ask for permission again).
-  async function openRemembered(ask) {
+  //
+  // While permission is pending, the remembered handle is parked in
+  // pendingHandle and fileHandle stays null, so the default file can be shown
+  // without any chance of Save writing it over the user's own file.
+  async function openRemembered(handle, ask) {
     try {
-      if (!(await hasPermission(fileHandle, ask))) {
-        reopenBtn.textContent = "Reopen " + fileHandle.name;
+      if (!(await hasPermission(handle, ask))) {
+        pendingHandle = handle;
+        fileHandle = null;
+        const shownDefault = !ask && !meals.length && location.protocol !== "file:" && (await loadDefaultFile());
+        reopenBtn.textContent = "Reopen " + handle.name;
         reopenBtn.hidden = false;
         updateFileUI();
+        showStatus(
+          ask ? "ChowCall needs permission to open " + handle.name + ". Click Reopen to try again."
+          : shownDefault ? "Showing the default " + DEFAULT_NAME + ". Click \u201cReopen " + handle.name + "\u201d to switch to your own saved file."
+          : "Click \u201cReopen " + handle.name + "\u201d to open your saved file.",
+          ask);
         return;
       }
-      applyLoaded(parseMeals(await (await fileHandle.getFile()).text()), fileHandle.name);
+      const loaded = parseMeals(await (await handle.getFile()).text());
+      fileHandle = handle;
+      pendingHandle = null;
+      applyLoaded(loaded, handle.name);
     } catch (e) {
       if (e.name === "NotFoundError") {
-        const gone = fileHandle.name;
+        const gone = handle.name;
         fileHandle = null;
+        pendingHandle = null;
         fileName = null;
         reopenBtn.hidden = true;
         try { await forgetHandle(); } catch (_) {}
@@ -909,7 +928,7 @@
           showStatus("Couldn't find " + gone + " anymore, so you're starting with a blank list.");
         }
       } else {
-        showStatus(e instanceof SyntaxError ? fileHandle.name + " doesn't look like a ChowCall file." : "Couldn't open " + fileHandle.name + ": " + e.message, true);
+        showStatus(e instanceof SyntaxError ? handle.name + " doesn't look like a ChowCall file." : "Couldn't open " + handle.name + ": " + e.message, true);
       }
     }
   }
@@ -943,7 +962,11 @@
   saveFileBtn.addEventListener("click", () => saveFile(false));
   saveAsBtn.addEventListener("click", () => saveFile(true));
   loadBtn.addEventListener("click", loadMeals);
-  reopenBtn.addEventListener("click", () => openRemembered(true));
+  reopenBtn.addEventListener("click", () => {
+    if (!pendingHandle) return;
+    if (dirty && meals.length && !confirm("Switch to " + pendingHandle.name + "? Your unsaved changes will be lost.")) return;
+    openRemembered(pendingHandle, true);
+  });
 
   document.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
@@ -961,8 +984,9 @@
     updateFileUI();
     showFsNote();
     if (supportsFS) {
-      try { fileHandle = (await recallHandle()) || null; } catch (e) { fileHandle = null; }
-      if (fileHandle) { await openRemembered(false); return; }
+      let remembered = null;
+      try { remembered = (await recallHandle()) || null; } catch (e) {}
+      if (remembered) { await openRemembered(remembered, false); return; }
     }
     // No remembered file: use the default chowcall-meals.json next to the page.
     if (location.protocol !== "file:" && (await loadDefaultFile())) return;
