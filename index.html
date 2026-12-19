@@ -13,6 +13,8 @@
     --accent: #d9622b;
     --accent-dark: #b84d1c;
     --border: #eadfce;
+    --tag-bg: #fbe7da;
+    --tag-text: #9a4319;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -23,6 +25,8 @@
       --accent: #f0804a;
       --accent-dark: #ff9a68;
       --border: #3d3226;
+      --tag-bg: #4a2f1f;
+      --tag-text: #ffc3a0;
     }
   }
   * { box-sizing: border-box; }
@@ -39,9 +43,11 @@
   main { width: 100%; max-width: 520px; }
   h1 { margin: 0 0 4px; font-size: 2rem; }
   .tagline { margin: 0 0 24px; color: var(--muted); }
-  form { display: flex; gap: 8px; margin-bottom: 20px; }
+  #form { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  #form #input { flex: 1 1 100%; }
+  #form #tagsInput { flex: 1; }
   input[type="text"] {
-    flex: 1;
+    min-width: 0;
     padding: 12px 14px;
     font-size: 1rem;
     border: 1px solid var(--border);
@@ -56,13 +62,20 @@
     border: none;
     border-radius: 10px;
   }
-  .add {
+  .add, .save {
     padding: 12px 18px;
     background: var(--accent);
     color: #fff;
     font-weight: 600;
   }
-  .add:hover { background: var(--accent-dark); }
+  .add:hover, .save:hover { background: var(--accent-dark); }
+  .cancel {
+    padding: 12px 14px;
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .cancel:hover { color: var(--text); }
   ul { list-style: none; margin: 0; padding: 0; }
   li {
     display: flex;
@@ -75,17 +88,59 @@
     border: 1px solid var(--border);
     border-radius: 10px;
   }
-  li span { word-break: break-word; }
-  .del {
+  li.editing { flex-direction: column; align-items: stretch; }
+  .meal { flex: 1; min-width: 0; }
+  .meal-name { word-break: break-word; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .tags:empty { display: none; }
+  .tag {
+    font-size: 0.78rem;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--tag-bg);
+    color: var(--tag-text);
+    border: 1px solid transparent;
+  }
+  button.tag:hover { border-color: var(--tag-text); }
+  .tag.active { background: var(--accent); color: #fff; }
+  .actions { display: flex; gap: 2px; flex-shrink: 0; }
+  .icon {
     background: transparent;
     color: var(--muted);
-    font-size: 1.2rem;
+    font-size: 1.1rem;
     line-height: 1;
     padding: 4px 8px;
   }
-  .del:hover { color: var(--accent); }
+  .icon:hover { color: var(--accent); }
+  .edit-row { display: flex; flex-direction: column; gap: 8px; }
+  .edit-buttons { display: flex; gap: 8px; justify-content: flex-end; }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 12px; }
+  .filters:empty { display: none; }
+  .filters-label { color: var(--muted); font-size: 0.85rem; margin-right: 2px; }
   .empty { text-align: center; color: var(--muted); padding: 24px 0; }
   .count { color: var(--muted); font-size: 0.9rem; margin-bottom: 10px; }
+  .hint { color: var(--muted); font-size: 0.8rem; margin: -8px 0 16px; }
+  .backup {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .backup-label { color: var(--muted); font-size: 0.85rem; margin-right: auto; }
+  .secondary {
+    padding: 8px 14px;
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+    font-size: 0.9rem;
+  }
+  .secondary:hover { border-color: var(--accent); color: var(--accent); }
+  .status { flex-basis: 100%; color: var(--muted); font-size: 0.85rem; margin: 0; }
+  .status:empty { display: none; }
+  .status.error { color: #c0392b; }
 </style>
 </head>
 <body>
@@ -95,73 +150,472 @@
 
   <form id="form">
     <input type="text" id="input" placeholder="Add a meal (e.g. Black Bean Burgers)" autocomplete="off" maxlength="100" aria-label="Meal name">
+    <input type="text" id="tagsInput" placeholder="Tags (e.g. vegetarian, quick)" autocomplete="off" maxlength="200" aria-label="Tags, comma separated">
     <button type="submit" class="add">Add</button>
   </form>
+  <p class="hint">Separate tags with commas.</p>
 
+  <div class="filters" id="filters"></div>
   <div class="count" id="count"></div>
   <ul id="list"></ul>
   <p class="empty" id="empty" hidden>No meals yet. Add your first idea above!</p>
+
+  <section class="backup" aria-label="Meal file">
+    <span class="backup-label" id="fileLabel">No file yet</span>
+    <button type="button" class="secondary" id="reopenBtn" hidden>Reopen</button>
+    <button type="button" class="secondary" id="saveFileBtn" title="Save (Ctrl+S)">Save</button>
+    <button type="button" class="secondary" id="saveAsBtn" hidden>Save as…</button>
+    <button type="button" class="secondary" id="loadBtn">Load</button>
+    <input type="file" id="loadFile" accept=".json,application/json" hidden>
+    <p class="status" id="status" role="status"></p>
+  </section>
 </main>
 
 <script>
   const KEY = "chowcall.meals";
   const form = document.getElementById("form");
   const input = document.getElementById("input");
+  const tagsInput = document.getElementById("tagsInput");
   const list = document.getElementById("list");
   const empty = document.getElementById("empty");
   const count = document.getElementById("count");
+  const filters = document.getElementById("filters");
 
-  function load() {
-    try {
-      const data = JSON.parse(localStorage.getItem(KEY));
-      if (Array.isArray(data)) return data;
-    } catch (e) {}
-    return ["Black Bean Burgers", "Sushi", "Pizza"];
+  // Turn "Quick, vegetarian,, quick " into ["quick", "vegetarian"]
+  function parseTags(text) {
+    const seen = new Set();
+    return text.split(",")
+      .map(t => t.trim().toLowerCase())
+      .filter(t => t && !seen.has(t) && seen.add(t));
   }
 
-  function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(meals)); } catch (e) {}
+  function normalize(item) {
+    if (typeof item === "string") return { name: item, tags: [] };
+    if (item && typeof item.name === "string") {
+      return { name: item.name, tags: Array.isArray(item.tags) ? parseTags(item.tags.join(",")) : [] };
+    }
+    return null;
   }
 
-  let meals = load();
+  let meals = [];
+  let dirty = false; // changes not yet saved to the file
+  let editingIndex = -1;
+  let activeTag = null;
 
-  function render() {
-    list.innerHTML = "";
-    meals.forEach((meal, i) => {
-      const li = document.createElement("li");
-      const span = document.createElement("span");
-      span.textContent = meal;
-      const btn = document.createElement("button");
-      btn.className = "del";
-      btn.type = "button";
-      btn.textContent = "✕";
-      btn.setAttribute("aria-label", "Remove " + meal);
-      btn.addEventListener("click", () => {
-        meals.splice(i, 1);
-        save();
+  function nameTaken(name, exceptIndex) {
+    const lower = name.toLowerCase();
+    return meals.some((m, i) => i !== exceptIndex && m.name.toLowerCase() === lower);
+  }
+
+  function makeTag(tag, clickable) {
+    const el = document.createElement(clickable ? "button" : "span");
+    el.className = "tag" + (tag === activeTag ? " active" : "");
+    el.textContent = tag;
+    if (clickable) {
+      el.type = "button";
+      el.setAttribute("aria-pressed", tag === activeTag ? "true" : "false");
+      el.title = tag === activeTag ? "Show all meals" : "Show only \u201c" + tag + "\u201d";
+      el.addEventListener("click", () => {
+        activeTag = activeTag === tag ? null : tag;
         render();
       });
-      li.append(span, btn);
-      list.appendChild(li);
+    }
+    return el;
+  }
+
+  function renderFilters() {
+    filters.innerHTML = "";
+    const all = [...new Set(meals.flatMap(m => m.tags))].sort();
+    if (activeTag && !all.includes(activeTag)) activeTag = null;
+    if (!all.length) return;
+    const label = document.createElement("span");
+    label.className = "filters-label";
+    label.textContent = "Filter:";
+    filters.appendChild(label);
+    all.forEach(t => filters.appendChild(makeTag(t, true)));
+  }
+
+  function renderView(meal, i) {
+    const li = document.createElement("li");
+
+    const info = document.createElement("div");
+    info.className = "meal";
+    const name = document.createElement("div");
+    name.className = "meal-name";
+    name.textContent = meal.name;
+    const tags = document.createElement("div");
+    tags.className = "tags";
+    meal.tags.forEach(t => tags.appendChild(makeTag(t, true)));
+    info.append(name, tags);
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    const edit = document.createElement("button");
+    edit.className = "icon";
+    edit.type = "button";
+    edit.textContent = "✎";
+    edit.title = "Edit";
+    edit.setAttribute("aria-label", "Edit " + meal.name);
+    edit.addEventListener("click", () => {
+      editingIndex = i;
+      render();
+    });
+
+    const del = document.createElement("button");
+    del.className = "icon";
+    del.type = "button";
+    del.textContent = "✕";
+    del.title = "Remove";
+    del.setAttribute("aria-label", "Remove " + meal.name);
+    del.addEventListener("click", () => {
+      meals.splice(i, 1);
+      if (editingIndex > i) editingIndex--;
+      markDirty();
+      render();
+    });
+
+    actions.append(edit, del);
+    li.append(info, actions);
+    return li;
+  }
+
+  function renderEdit(meal, i) {
+    const li = document.createElement("li");
+    li.className = "editing";
+
+    const f = document.createElement("form");
+    f.className = "edit-row";
+
+    const nameIn = document.createElement("input");
+    nameIn.type = "text";
+    nameIn.value = meal.name;
+    nameIn.maxLength = 100;
+    nameIn.setAttribute("aria-label", "Meal name");
+
+    const tagsIn = document.createElement("input");
+    tagsIn.type = "text";
+    tagsIn.value = meal.tags.join(", ");
+    tagsIn.maxLength = 200;
+    tagsIn.placeholder = "Tags, comma separated";
+    tagsIn.setAttribute("aria-label", "Tags, comma separated");
+
+    const buttons = document.createElement("div");
+    buttons.className = "edit-buttons";
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.className = "cancel";
+    cancel.textContent = "Cancel";
+    const saveBtn = document.createElement("button");
+    saveBtn.type = "submit";
+    saveBtn.className = "save";
+    saveBtn.textContent = "Save";
+    buttons.append(cancel, saveBtn);
+
+    const stopEditing = () => { editingIndex = -1; render(); };
+    cancel.addEventListener("click", stopEditing);
+    f.addEventListener("keydown", (e) => { if (e.key === "Escape") stopEditing(); });
+    f.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const newName = nameIn.value.trim();
+      if (!newName) { nameIn.focus(); return; }
+      if (nameTaken(newName, i)) {
+        nameIn.setCustomValidity("You already have a meal with that name.");
+        nameIn.reportValidity();
+        return;
+      }
+      meals[i] = { name: newName, tags: parseTags(tagsIn.value) };
+      markDirty();
+      stopEditing();
+    });
+    nameIn.addEventListener("input", () => nameIn.setCustomValidity(""));
+
+    f.append(nameIn, tagsIn, buttons);
+    li.appendChild(f);
+    requestAnimationFrame(() => { nameIn.focus(); nameIn.select(); });
+    return li;
+  }
+
+  function render() {
+    renderFilters();
+    list.innerHTML = "";
+    let shown = 0;
+    meals.forEach((meal, i) => {
+      if (activeTag && !meal.tags.includes(activeTag) && i !== editingIndex) return;
+      shown++;
+      list.appendChild(i === editingIndex ? renderEdit(meal, i) : renderView(meal, i));
     });
     empty.hidden = meals.length > 0;
-    count.textContent = meals.length ? meals.length + (meals.length === 1 ? " meal" : " meals") : "";
+    const noun = n => n + (n === 1 ? " meal" : " meals");
+    count.textContent = !meals.length ? ""
+      : activeTag ? shown + " of " + noun(meals.length) + " tagged \u201c" + activeTag + "\u201d"
+      : noun(meals.length);
   }
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const name = input.value.trim();
     if (!name) return;
-    if (!meals.some(m => m.toLowerCase() === name.toLowerCase())) {
-      meals.push(name);
-      save();
-      render();
+    const tags = parseTags(tagsInput.value);
+    const existing = meals.findIndex(m => m.name.toLowerCase() === name.toLowerCase());
+    if (existing === -1) {
+      meals.push({ name, tags });
+    } else {
+      // Adding an existing meal merges in any new tags.
+      meals[existing].tags = parseTags(meals[existing].tags.concat(tags).join(","));
     }
+    markDirty();
+    render();
     input.value = "";
+    tagsInput.value = "";
     input.focus();
   });
 
-  render();
+  // ---- Save / Load to a file ----
+  // In Chrome/Edge the File System Access API lets us keep a handle to the
+  // chosen file, so Save overwrites it in place and it reopens on the next
+  // visit. The handle can't live in a cookie, so it is kept in IndexedDB;
+  // the file's name is also kept in a cookie. Other browsers fall back to
+  // downloading the file and picking it with Load.
+  const fileLabel = document.getElementById("fileLabel");
+  const reopenBtn = document.getElementById("reopenBtn");
+  const saveFileBtn = document.getElementById("saveFileBtn");
+  const saveAsBtn = document.getElementById("saveAsBtn");
+  const loadBtn = document.getElementById("loadBtn");
+  const loadFile = document.getElementById("loadFile");
+  const status = document.getElementById("status");
+
+  const LEGACY_KEY = "chowcall.meals";
+  const COOKIE = "chowcall_file";
+  const DEFAULT_NAME = "chowcall-meals.json";
+  const PICKER_TYPES = [{ description: "ChowCall meals", accept: { "application/json": [".json"] } }];
+  const supportsFS = "showSaveFilePicker" in window && "showOpenFilePicker" in window && "indexedDB" in window;
+
+  let fileHandle = null;
+  let fileName = getCookie();
+
+  function showStatus(msg, isError) {
+    status.textContent = msg;
+    status.classList.toggle("error", !!isError);
+  }
+
+  function markDirty() {
+    dirty = true;
+    updateFileUI();
+  }
+
+  function updateFileUI() {
+    const name = fileHandle ? fileHandle.name : fileName;
+    if (name) fileLabel.textContent = "File: " + name + (dirty ? " \u2022 unsaved changes" : "");
+    else fileLabel.textContent = dirty ? "Not saved to a file yet" : "No file yet";
+    saveAsBtn.hidden = !(supportsFS && fileHandle);
+  }
+
+  // Cookie: remembers the file's name (also used as the download name).
+  // Cookies can be unavailable (blocked, or a sandboxed page), so never let them break the app.
+  function setCookie(value) {
+    try {
+      document.cookie = COOKIE + "=" + encodeURIComponent(value) + "; max-age=31536000; path=/; SameSite=Lax";
+    } catch (e) {}
+  }
+  function getCookie() {
+    try {
+      const m = document.cookie.match(new RegExp("(?:^|; )" + COOKIE + "=([^;]*)"));
+      return m ? decodeURIComponent(m[1]) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // IndexedDB: remembers the file handle itself.
+  function idb(mode, fn) {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open("chowcall", 1);
+      req.onupgradeneeded = () => req.result.createObjectStore("kv");
+      req.onerror = () => reject(req.error);
+      req.onsuccess = () => {
+        const db = req.result;
+        const tx = db.transaction("kv", mode);
+        const r = fn(tx.objectStore("kv"));
+        tx.oncomplete = () => { db.close(); resolve(r.result); };
+        tx.onerror = () => { db.close(); reject(tx.error); };
+      };
+    });
+  }
+  const rememberHandle = h => idb("readwrite", s => s.put(h, "file"));
+  const forgetHandle = () => idb("readwrite", s => s.delete("file"));
+  const recallHandle = () => idb("readonly", s => s.get("file"));
+
+  function serialize() {
+    return JSON.stringify({ app: "ChowCall", version: 1, savedAt: new Date().toISOString(), meals }, null, 2);
+  }
+
+  // Accepts a ChowCall file or a plain array of meals. An empty file is a blank list.
+  function parseMeals(text) {
+    if (!text.trim()) return [];
+    const data = JSON.parse(text);
+    const raw = Array.isArray(data) ? data : data && Array.isArray(data.meals) ? data.meals : null;
+    if (!raw) throw new SyntaxError("not a ChowCall file");
+    const seen = new Set();
+    return raw.map(normalize)
+      .filter(m => m && m.name.trim())
+      .map(m => ({ name: m.name.trim().slice(0, 100), tags: m.tags }))
+      .filter(m => !seen.has(m.name.toLowerCase()) && seen.add(m.name.toLowerCase()));
+  }
+
+  function applyLoaded(newMeals, name) {
+    meals = newMeals;
+    editingIndex = -1;
+    activeTag = null;
+    dirty = false;
+    fileName = name;
+    setCookie(name);
+    reopenBtn.hidden = true;
+    render();
+    updateFileUI();
+    showStatus("Loaded " + meals.length + (meals.length === 1 ? " meal" : " meals") + " from " + name + ".");
+  }
+
+  async function hasPermission(handle, ask) {
+    const opts = { mode: "readwrite" };
+    if ((await handle.queryPermission(opts)) === "granted") return true;
+    return ask && (await handle.requestPermission(opts)) === "granted";
+  }
+
+  function download(name) {
+    const url = URL.createObjectURL(new Blob([serialize()], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function saveFile(pickNew) {
+    try {
+      if (supportsFS) {
+        if (!fileHandle || pickNew) {
+          const h = await window.showSaveFilePicker({ suggestedName: fileName || DEFAULT_NAME, types: PICKER_TYPES });
+          fileHandle = h;
+          await rememberHandle(h);
+        } else if (!(await hasPermission(fileHandle, true))) {
+          showStatus("ChowCall needs permission to write to " + fileHandle.name + ".", true);
+          return;
+        }
+        const w = await fileHandle.createWritable();
+        await w.write(serialize());
+        await w.close();
+        fileName = fileHandle.name;
+      } else {
+        fileName = fileName || DEFAULT_NAME;
+        download(fileName);
+      }
+      setCookie(fileName);
+      dirty = false;
+      reopenBtn.hidden = true;
+      try { localStorage.removeItem(LEGACY_KEY); } catch (e) {}
+      updateFileUI();
+      showStatus("Saved " + meals.length + (meals.length === 1 ? " meal" : " meals") + " to " + fileName + ".");
+    } catch (e) {
+      if (e.name === "AbortError") return; // user closed the picker
+      showStatus("Couldn't save: " + e.message, true);
+    }
+  }
+
+  async function loadMeals() {
+    if (dirty && meals.length && !confirm("You have unsaved changes. Load a different file anyway?")) return;
+    if (!supportsFS) { loadFile.click(); return; }
+    try {
+      const [h] = await window.showOpenFilePicker({ types: PICKER_TYPES });
+      const loaded = parseMeals(await (await h.getFile()).text());
+      fileHandle = h;
+      await rememberHandle(h);
+      applyLoaded(loaded, h.name);
+    } catch (e) {
+      if (e.name === "AbortError") return;
+      showStatus(e instanceof SyntaxError ? "That file doesn't look like a ChowCall file." : "Couldn't load: " + e.message, true);
+    }
+  }
+
+  // Fallback Load for browsers without the File System Access API.
+  loadFile.addEventListener("change", async () => {
+    const file = loadFile.files[0];
+    loadFile.value = ""; // allow loading the same file again
+    if (!file) return;
+    try {
+      applyLoaded(parseMeals(await file.text()), file.name);
+    } catch (e) {
+      showStatus("That file doesn't look like a ChowCall file.", true);
+    }
+  });
+
+  // Open the remembered file. Called automatically when permission is
+  // already granted, or from the Reopen button (browsers require a click
+  // before they'll ask for permission again).
+  async function openRemembered(ask) {
+    try {
+      if (!(await hasPermission(fileHandle, ask))) {
+        reopenBtn.textContent = "Reopen " + fileHandle.name;
+        reopenBtn.hidden = false;
+        updateFileUI();
+        return;
+      }
+      applyLoaded(parseMeals(await (await fileHandle.getFile()).text()), fileHandle.name);
+    } catch (e) {
+      if (e.name === "NotFoundError") {
+        const gone = fileHandle.name;
+        fileHandle = null;
+        fileName = null;
+        reopenBtn.hidden = true;
+        try { await forgetHandle(); } catch (_) {}
+        updateFileUI();
+        showStatus("Couldn't find " + gone + " anymore, so you're starting with a blank list.");
+      } else {
+        showStatus(e instanceof SyntaxError ? fileHandle.name + " doesn't look like a ChowCall file." : "Couldn't open " + fileHandle.name + ": " + e.message, true);
+      }
+    }
+  }
+
+  saveFileBtn.addEventListener("click", () => saveFile(false));
+  saveAsBtn.addEventListener("click", () => saveFile(true));
+  loadBtn.addEventListener("click", loadMeals);
+  reopenBtn.addEventListener("click", () => openRemembered(true));
+
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      saveFile(false);
+    }
+  });
+
+  window.addEventListener("beforeunload", (e) => {
+    if (dirty && meals.length) { e.preventDefault(); e.returnValue = ""; }
+  });
+
+  async function init() {
+    render();
+    updateFileUI();
+    if (supportsFS) {
+      try { fileHandle = (await recallHandle()) || null; } catch (e) { fileHandle = null; }
+      if (fileHandle) { await openRemembered(false); return; }
+    }
+    // One-time carry-over of meals the old version kept in this browser.
+    try {
+      const old = JSON.parse(localStorage.getItem(LEGACY_KEY));
+      const carried = Array.isArray(old) ? parseMeals(JSON.stringify(old)) : [];
+      if (carried.length) {
+        meals = carried;
+        markDirty();
+        render();
+        showStatus("Found meals saved in this browser by the previous version. Click Save to keep them in a file.");
+      }
+    } catch (e) {}
+  }
+
+  init();
 </script>
 </body>
 </html>
+

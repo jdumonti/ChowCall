@@ -1,0 +1,33 @@
+{
+  "app": "ChowCall",
+  "version": 1,
+  "exportedAt": "2026-12-19T19:44:51.976Z",
+  "meals": [
+    {
+      "name": "Tacos",
+      "tags": [
+        "mexican"
+      ]
+    },
+    {
+      "name": "Curry",
+      "tags": []
+    },
+    {
+      "name": "Black Bean Burgers",
+      "tags": [
+        "vegetarian"
+      ]
+    },
+    {
+      "name": "Ramen",
+      "tags": [
+        "soup"
+      ]
+    },
+    {
+      "name": "Lasagna",
+      "tags": []
+    }
+  ]
+}
