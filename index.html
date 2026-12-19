@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChowCall</title>
+<style>
+  :root {
+    --bg: #fdf6ec;
+    --card: #ffffff;
+    --text: #2b2118;
+    --muted: #8a7b6b;
+    --accent: #d9622b;
+    --accent-dark: #b84d1c;
+    --border: #eadfce;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1d1712;
+      --card: #2a221b;
+      --text: #f4ebdf;
+      --muted: #a39482;
+      --accent: #f0804a;
+      --accent-dark: #ff9a68;
+      --border: #3d3226;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+  main { width: 100%; max-width: 520px; }
+  h1 { margin: 0 0 4px; font-size: 2rem; }
+  .tagline { margin: 0 0 24px; color: var(--muted); }
+  form { display: flex; gap: 8px; margin-bottom: 20px; }
+  input[type="text"] {
+    flex: 1;
+    padding: 12px 14px;
+    font-size: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--text);
+  }
+  input[type="text"]:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button {
+    font: inherit;
+    cursor: pointer;
+    border: none;
+    border-radius: 10px;
+  }
+  .add {
+    padding: 12px 18px;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 600;
+  }
+  .add:hover { background: var(--accent-dark); }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  li span { word-break: break-word; }
+  .del {
+    background: transparent;
+    color: var(--muted);
+    font-size: 1.2rem;
+    line-height: 1;
+    padding: 4px 8px;
+  }
+  .del:hover { color: var(--accent); }
+  .empty { text-align: center; color: var(--muted); padding: 24px 0; }
+  .count { color: var(--muted); font-size: 0.9rem; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🍽️ ChowCall</h1>
+  <p class="tagline">Ideas for what's for supper.</p>
+
+  <form id="form">
+    <input type="text" id="input" placeholder="Add a meal (e.g. Black Bean Burgers)" autocomplete="off" maxlength="100" aria-label="Meal name">
+    <button type="submit" class="add">Add</button>
+  </form>
+
+  <div class="count" id="count"></div>
+  <ul id="list"></ul>
+  <p class="empty" id="empty" hidden>No meals yet. Add your first idea above!</p>
+</main>
+
+<script>
+  const KEY = "chowcall.meals";
+  const form = document.getElementById("form");
+  const input = document.getElementById("input");
+  const list = document.getElementById("list");
+  const empty = document.getElementById("empty");
+  const count = document.getElementById("count");
+
+  function load() {
+    try {
+      const data = JSON.parse(localStorage.getItem(KEY));
+      if (Array.isArray(data)) return data;
+    } catch (e) {}
+    return ["Black Bean Burgers", "Sushi", "Pizza"];
+  }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(meals)); } catch (e) {}
+  }
+
+  let meals = load();
+
+  function render() {
+    list.innerHTML = "";
+    meals.forEach((meal, i) => {
+      const li = document.createElement("li");
+      const span = document.createElement("span");
+      span.textContent = meal;
+      const btn = document.createElement("button");
+      btn.className = "del";
+      btn.type = "button";
+      btn.textContent = "✕";
+      btn.setAttribute("aria-label", "Remove " + meal);
+      btn.addEventListener("click", () => {
+        meals.splice(i, 1);
+        save();
+        render();
+      });
+      li.append(span, btn);
+      list.appendChild(li);
+    });
+    empty.hidden = meals.length > 0;
+    count.textContent = meals.length ? meals.length + (meals.length === 1 ? " meal" : " meals") : "";
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = input.value.trim();
+    if (!name) return;
+    if (!meals.some(m => m.toLowerCase() === name.toLowerCase())) {
+      meals.push(name);
+      save();
+      render();
+    }
+    input.value = "";
+    input.focus();
+  });
+
+  render();
+</script>
+</body>
+</html>
