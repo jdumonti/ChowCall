@@ -1,33 +1,73 @@
 {
   "app": "ChowCall",
   "version": 1,
-  "exportedAt": "2026-12-19T19:44:51.976Z",
+  "savedAt": "2026-12-19T20:12:47.134Z",
   "meals": [
     {
       "name": "Tacos",
-      "tags": [
-        "mexican"
-      ]
+      "cuisine": "",
+      "diet": [],
+      "effort": "",
+      "links": []
     },
     {
       "name": "Curry",
-      "tags": []
+      "cuisine": "",
+      "diet": [],
+      "effort": "",
+      "links": []
     },
     {
       "name": "Black Bean Burgers",
-      "tags": [
-        "vegetarian"
-      ]
+      "cuisine": "Mexican",
+      "diet": [
+        "Vegetarian"
+      ],
+      "effort": "quick",
+      "links": []
     },
     {
       "name": "Ramen",
-      "tags": [
-        "soup"
-      ]
+      "cuisine": "",
+      "diet": [],
+      "effort": "",
+      "links": []
     },
     {
       "name": "Lasagna",
-      "tags": []
+      "cuisine": "",
+      "diet": [],
+      "effort": "",
+      "links": []
+    },
+    {
+      "name": "Pad Thai",
+      "cuisine": "Thai",
+      "diet": [
+        "Vegetarian",
+        "Gluten-free"
+      ],
+      "effort": "quick",
+      "links": []
+    },
+    {
+      "name": "Chana Masala",
+      "cuisine": "Indian",
+      "diet": [
+        "Vegetarian",
+        "Gluten-free"
+      ],
+      "effort": "quick",
+      "links": []
+    },
+    {
+      "name": "Fish Tacos",
+      "cuisine": "Mexican",
+      "diet": [
+        "Pescatarian"
+      ],
+      "effort": "quick",
+      "links": []
     }
   ]
 }
