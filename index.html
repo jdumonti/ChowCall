@@ -55,7 +55,9 @@
   #form #input { flex: 1 1 100%; }
   #form #linksInput { flex: 1 1 100%; }
   .add-buttons { flex: 1 1 100%; display: flex; gap: 8px; justify-content: flex-end; }
-  .add-toggle { margin-bottom: 16px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+  .top h1 { margin: 0; }
+  .add-toggle { flex-shrink: 0; white-space: nowrap; }
   #addPanel {
     padding: 14px;
     margin-bottom: 20px;
@@ -110,7 +112,10 @@
     border-radius: 10px;
   }
   li.editing { flex-direction: column; align-items: stretch; }
-  .meal { flex: 1; min-width: 0; }
+  /* Name and category chips share one line (wrapping if needed); links go underneath. */
+  .meal { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+  .meal .tags { margin-top: 0; }
+  .meal .links { flex-basis: 100%; margin-top: 0; }
   .meal-name { word-break: break-word; }
   .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   .tags:empty { display: none; }
@@ -203,10 +208,11 @@
 </head>
 <body>
 <main>
-  <h1>🍽️ ChowCall</h1>
+  <header class="top">
+    <h1>🍽️ ChowCall</h1>
+    <button type="button" class="add add-toggle" id="addToggle" aria-expanded="false" aria-controls="addPanel">+ Add meal</button>
+  </header>
   <p class="tagline">Ideas for what's for supper.</p>
-
-  <button type="button" class="add add-toggle" id="addToggle" aria-expanded="false" aria-controls="addPanel">+ Add meal</button>
 
   <div id="addPanel" hidden>
     <form id="form">
@@ -594,7 +600,17 @@
     return li;
   }
 
+  // Keep the list in alphabetical order (case-insensitive, "Meal 2" before "Meal 10").
+  // The meal being edited is tracked by object so its index stays right after sorting.
+  const byName = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
+  function sortMeals() {
+    const editing = meals[editingIndex];
+    meals.sort((a, b) => byName.compare(a.name, b.name));
+    editingIndex = editing ? meals.indexOf(editing) : -1;
+  }
+
   function render() {
+    sortMeals();
     renderFilters();
     renderCuisineList();
     list.innerHTML = "";
@@ -889,10 +905,38 @@
         reopenBtn.hidden = true;
         try { await forgetHandle(); } catch (_) {}
         updateFileUI();
-        showStatus("Couldn't find " + gone + " anymore, so you're starting with a blank list.");
+        if (!(await loadDefaultFile("Couldn't find " + gone + " anymore. "))) {
+          showStatus("Couldn't find " + gone + " anymore, so you're starting with a blank list.");
+        }
       } else {
         showStatus(e instanceof SyntaxError ? fileHandle.name + " doesn't look like a ChowCall file." : "Couldn't open " + fileHandle.name + ": " + e.message, true);
       }
+    }
+  }
+
+  // Fallback when there's no remembered file (or it has gone missing): load the
+  // chowcall-meals.json that sits in the same folder as this page. Browsers only
+  // allow this when the page is served from a web server; opened straight from
+  // disk (file://) the request is blocked, so we say how to pick it instead.
+  // Returns true if the default file was loaded.
+  async function loadDefaultFile(prefix) {
+    prefix = prefix || "";
+    try {
+      const res = await fetch(DEFAULT_NAME, { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const loaded = parseMeals(await res.text());
+      applyLoaded(loaded, DEFAULT_NAME);
+      showStatus(prefix + "Loaded " + loaded.length + (loaded.length === 1 ? " meal" : " meals") +
+        " from the default " + DEFAULT_NAME + " next to ChowCall." +
+        (supportsFS ? " The first Save will ask where to save; choose that file to keep using it." : ""));
+      return true;
+    } catch (e) {
+      if (location.protocol === "file:" && !meals.length) {
+        showStatus(prefix + "ChowCall was opened straight from disk, so the browser won't let it read " + DEFAULT_NAME +
+          " by itself. Click Load and choose it" + (supportsFS ? " once; after that it's remembered." : "."));
+        return true; // a message was shown
+      }
+      return false;
     }
   }
 
@@ -920,6 +964,8 @@
       try { fileHandle = (await recallHandle()) || null; } catch (e) { fileHandle = null; }
       if (fileHandle) { await openRemembered(false); return; }
     }
+    // No remembered file: use the default chowcall-meals.json next to the page.
+    if (location.protocol !== "file:" && (await loadDefaultFile())) return;
     // One-time carry-over of meals the old version kept in this browser.
     try {
       const old = JSON.parse(localStorage.getItem(LEGACY_KEY));
@@ -929,8 +975,12 @@
         markDirty();
         render();
         showStatus("Found meals saved in this browser by the previous version. Click Save to keep them in a file.");
+        return;
       }
     } catch (e) {}
+    // Opened from disk: try the default file anyway (some browsers allow it),
+    // otherwise explain how to pick it.
+    if (location.protocol === "file:") await loadDefaultFile();
   }
 
   init();
