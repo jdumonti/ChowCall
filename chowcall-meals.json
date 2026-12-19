@@ -4,7 +4,7 @@
   "savedAt": "2026-12-19T21:08:50.050Z",
   "meals": [
     {
-      "name": "Baked spaghetti and meatballs",
+      "name": "Baked Spaghetti and Meatballs",
       "cuisine": "Italian",
       "effort": "large",
       "diet": [],
@@ -105,7 +105,7 @@
       "links": []
     },
     {
-      "name": "Roast beef and Mash",
+      "name": "Roast Beef and Mash",
       "cuisine": "American",
       "effort": "large",
       "diet": [],
@@ -126,7 +126,7 @@
       "links": []
     },
     {
-      "name": "Spaghetti and meat sauce",
+      "name": "Spaghetti and Meat Sauce",
       "cuisine": "Italian",
       "effort": "quick",
       "diet": [],
@@ -156,7 +156,7 @@
       "links": []
     },
     {
-      "name": "Turkey meatballs and rice",
+      "name": "Turkey Meatballs and Rice",
       "cuisine": "American",
       "effort": "medium",
       "diet": [],
