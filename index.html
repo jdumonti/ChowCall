@@ -265,8 +265,10 @@
   const EFFORTS = [
     { id: "quick", label: "Quick", hint: "under 30 min" },
     { id: "medium", label: "Medium", hint: "about an hour" },
-    { id: "project", label: "Project", hint: "weekend cooking" },
+    { id: "large", label: "Large", hint: "over an hour" },
   ];
+  // Older files used "project" for what is now "large".
+  const EFFORT_ALIASES = { project: "large" };
   const CATEGORY_NAMES = { cuisine: "Cuisine", diet: "Diet", effort: "Effort" };
 
   const effortLabel = id => (EFFORTS.find(e => e.id === id) || {}).label || "";
@@ -286,7 +288,8 @@
   }
 
   function normEffort(value) {
-    const v = String(value || "").toLowerCase();
+    let v = String(value || "").toLowerCase();
+    v = EFFORT_ALIASES[v] || v;
     const e = EFFORTS.find(e => e.id === v || e.label.toLowerCase() === v);
     return e ? e.id : "";
   }
