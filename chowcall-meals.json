@@ -1,8 +1,29 @@
 {
   "app": "ChowCall",
   "version": 1,
-  "savedAt": "2026-12-19T20:54:34.652Z",
+  "savedAt": "2026-12-19T21:08:50.050Z",
   "meals": [
+    {
+      "name": "Baked spaghetti and meatballs",
+      "cuisine": "Italian",
+      "effort": "large",
+      "diet": [],
+      "links": []
+    },
+    {
+      "name": "Beef & Broccoli Stir Fry",
+      "cuisine": "Chinese",
+      "effort": "medium",
+      "diet": [],
+      "links": []
+    },
+    {
+      "name": "Beef Stew & Dumplings",
+      "cuisine": "American",
+      "effort": "medium",
+      "diet": [],
+      "links": []
+    },
     {
       "name": "Black Bean Burgers",
       "cuisine": "Mexican",
@@ -29,19 +50,35 @@
       "links": []
     },
     {
-      "name": "Chana Masala",
-      "cuisine": "Indian",
-      "diet": [
-        "Vegetarian"
-      ],
-      "effort": "quick",
-      "links": []
-    },
-    {
       "name": "Chili",
       "cuisine": "Mexican",
       "diet": [],
       "effort": "quick",
+      "links": []
+    },
+    {
+      "name": "Fish Burger",
+      "cuisine": "American",
+      "effort": "quick",
+      "diet": [
+        "Pescatarian"
+      ],
+      "links": []
+    },
+    {
+      "name": "General Tso Chicken",
+      "cuisine": "Chinese",
+      "effort": "medium",
+      "diet": [],
+      "links": [
+        "https://docs.google.com/document/d/1iKDR15UiV-Jxpazl_hv94mwNUiaw_K_z2iFJexfTDf4/edit?usp=sharing"
+      ]
+    },
+    {
+      "name": "Indian Curry (Palak, Lentil, Butter Chicken)",
+      "cuisine": "Indian",
+      "effort": "medium",
+      "diet": [],
       "links": []
     },
     {
@@ -63,7 +100,21 @@
     {
       "name": "Pizza",
       "cuisine": "Italian",
+      "diet": [],
       "effort": "large",
+      "links": []
+    },
+    {
+      "name": "Roast beef and Mash",
+      "cuisine": "American",
+      "effort": "large",
+      "diet": [],
+      "links": []
+    },
+    {
+      "name": "Roti",
+      "cuisine": "Indian",
+      "effort": "medium",
       "diet": [],
       "links": []
     },
@@ -72,6 +123,13 @@
       "cuisine": "American",
       "diet": [],
       "effort": "quick",
+      "links": []
+    },
+    {
+      "name": "Spaghetti and meat sauce",
+      "cuisine": "Italian",
+      "effort": "quick",
+      "diet": [],
       "links": []
     },
     {
@@ -95,6 +153,13 @@
         "Pescatarian"
       ],
       "effort": "quick",
+      "links": []
+    },
+    {
+      "name": "Turkey meatballs and rice",
+      "cuisine": "American",
+      "effort": "medium",
+      "diet": [],
       "links": []
     }
   ]
